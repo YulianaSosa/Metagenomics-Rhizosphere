@@ -1,0 +1,260 @@
+---
+title: "Análisis de Comunidades Microbianas"
+author: "Yuliana Denisse Sosa Gómez"
+output:
+  html_document:
+    df_print: paged
+---
+
+# Objetivo
+
+Analizar comunidades microbianas dentro de la rizosfera.
+
+# Encontrar datos
+
+1.  Entramos a KBase, y buscamos la narrativa "Análisis de Comunidades Microbianas - Juriquilla"
+2.  Se realizó una copia
+3.  Se escogió el database "**Rhizosphere**", que contiene datos de la ***rizosfera***, una capa delgada del suelo que rodea y está en contacto directo con las raíces de las plantas. Es una zona donde se liberan muchos nutrientes y que comunica microorganismos como bacterias y hongos.
+
+# Análisis de calidad con datos crudos
+
+Se llevó a cabo el análisis de calidad de las secuencias crudas con FastQC. Se obtuvieron los siguientes resultados:
+
+-   La longitud de nuestras secuencias es de 150bp y se mantiene constante
+-   La calidad de las bases por secuencia fue buena, manteniéndose arriba de 30, lo cual indica una buena precisión a lo largo de toda la lectura.
+
+![](images/per-base-seq-quality-raw.png)
+
+-   Se mantuvo una calidad promedio de 36, lo cual indica una precisión mayor al 99.9%
+
+![](images/per-sequence-qual-raw.png)
+
+-   Se encuentra un contenido sesgado de los pares de bases al inicio de la secuencia. La prueba indica advertencia
+
+![](images/per-base-seq-content-raw.png)
+
+-   El contenido de GC por secuencia se encuentra alejado de la distribución teórica, lo cual la hace fallar la prueba
+
+![](images/gc-content-raw.png)
+
+-   No hay contenido de bases indeterminadas (N) a lo largo de las lecturas
+
+-   Se encuentra poca duplicación de secuencias. Se reporta que se mantendría el 86.62% de las secuencias si los removieramos
+
+    ![](images/dupl-levels-raw.png)
+
+-   No se encuentran secuencias sobrerepresentadas
+
+-   No se encuentra contenido de adaptadores
+
+### **Conclusión**
+
+La calidad de las secuencias es adecuada para continuar con el análisis. Sin embargo, podemos realizar un procesamiento de los datos para remover posibles secuencias de mala calidad.
+
+# Procesamiento de los datos
+
+Se utilizó *Trimmomatic* para realizar el procesamiento de los datos, en este caso utilizamos los adaptadores *TruSeq3-PE-2* debido a que son datos Paired End y de secuenciación Illumina.
+
+Se utilizaron los siguients parámetros:
+
+-   **Seed mismatches** (máximo de mismatches permitidos en semilla inicial): 2
+
+-   **Palindrome clip threshold** (score mínimo para cortar adaptadores en modo palíndromo): 30
+
+-   **Simple clip threshold** (score mínimo para cortar adaptadores por alineamiento simple): 10
+
+-   **Sliding window size** (cuantas bases evalúa a la vez): 4
+
+-   **Sliding window minimum quality** (corta si promedio de bases es menor): 20
+
+El resultado se guardó dentro de: `Rhizosphere_trimmed`
+
+Se generaron 3 archivos:
+
+-   `Rhizosphere_trimmed_paired`: Librería Paired End con las lecturas trimmed
+
+-   `Rhizosphere_trimmed_unpaired_fwd`: Librería Single End con lecturas no pareadas forward
+
+-   `Rhizosphere_trimmed_unpaired_rev`: Librería Single End con lecturas no pareadas reverse
+
+Se recibieron todas las lecturas, y los resultados fueron:
+
+-   96.6% se mantuvieron
+
+-   1.7% solo se mantuvo la lectura forward
+
+-   1.2% solo se mantuvo la lectura reverse
+
+-   0.5% de las lecturas se desecharon
+
+# Análisis de calidad con datos procesados
+
+Se llevó a cabo el análisis de calidad de las secuencias procesadas (después del trimming) con FastQC. Se obtuvieron los siguientes resultados:
+
+-   La calidad de las bases por secuencia mejoró respecto a la anterior, y aun se mantiene arriba de 30, lo cual indica una buena precisión a lo largo de toda la lectura.
+
+![](images/per-base-seq-quality-processed.png)
+
+-   Se mantuvo una calidad promedio de 36, lo cual indica una precisión mayor al 99.9%
+
+![](images/per-sequence-qual-processed.png)
+
+-   Aun se encuentra un contenido sesgado de los pares de bases al inicio de la secuencia. La prueba indica advertencia
+
+![](images/per-base-seq-content-processed.png)
+
+-   El contenido de GC por secuencia se encuentra alejado de la distribución teórica, lo cual la hace fallar la prueba
+
+![](images/gc-content-processed.png)
+
+-   No hay contenido de bases indeterminadas (N) a lo largo de las lecturas
+
+-   La longitud de nuestras secuencias es de 150bp, pero se observa que la longitud es más variable, probablemente debido a que se removieron partes de lectura de mala calidad o relacionada a los adaptadores. Por lo tanto, la longitud de secuencia se mantiene entre 36 a 150bp
+
+    ![](images/seq-length-distribution-processed.png)
+
+-   Se encuentra poca duplicación de secuencias. Se reporta que se mantendría el 86.76% de las secuencias si los removieramos, ligeramente superior a con las lecturas crudas
+
+    ![](images/dupl-levels-processed.png)
+
+-   No se encuentran secuencias sobrerepresentadas
+
+-   No se encuentra contenido de adaptadores
+
+### **Conclusión**
+
+La calidad de las secuencias es adecuada para continuar con el análisis y se mejoró después de realizar el trimming.
+
+# Ensamblaje
+
+Utilizamos metaSPAdes para realizar el ensamblaje con los datos procesados (después del trimming).
+
+Pusimos un tamaño mínimo del contig de 1000, pero este parámetro puede cambiar dependiendo de nuestro objetivo de investigación. El resultado se guardó dentro de: `Rhizosphere_metaSPAdes.Assembly`
+
+Este paso nos devolvió un reporte QUAST (Quality Assessment Tool for Genome Assemblies) con estadísticos del ensamblaje.
+
+# Análisis de calidad del ensamblaje
+
+Mediante el reporte QUAST podemos reportar la siguiente información:
+
+-   Se ensamblaron 48,188 contigs, de los cuales:
+
+    -   10 tuvieron una longitud \>= 100,000bp
+
+    -   283 tuvieron una longitud \>= 10,000bp
+
+    -   48,188 tuvieron una longitud \>= 1,000bp
+
+-   El contig más largo midió 445,681bp
+
+-   La longitud total fue de 88,200,900bp
+
+-   Se tienen las siguientes estadísticas:
+
+    -   N50 = 1746 (50% del ensamble está contenido en secuencias de al menos 1746bp)
+
+    -   N75 = 1247 (75% del ensamble está contenido en secuencias de al menos 1247bp)
+
+    -   L50 = 13,078 (se necesitan 13,978 contigs para cubrir el 50% del ensamble)
+
+    -   L75 = 28,281 (se necesitan 28,281 contigs para cubrir el 75% del ensamble)
+
+-   51,768 mismatches, que corresponden a 58.69 por cada 100kbp
+
+-   Contenido de GC = 64.91%
+
+-   En la siguiente gráfica podemos ver la longitud acumulativa de los contigs (de más a menos largo)
+
+    ![](images/cumulative.png)
+
+### **Conclusión**
+
+Podemos concluir que el ensamblaje se realizó de manera correcta, logrando el ensamblaje de gran cantidad de contigs. Aunque se mantienen en fragmentos cercanos a 1000bp, esto podría indicar que hay una gran diversidad de organismos, y con gran cantidad de contenido GC. De igual forma, es positivo que se encuentren contigs de longitud superior a 10,000bp y hasta 100,000bp, ya que nos podría ayudar a identificar especies con mayor confiabilidad.
+
+# Anotación
+
+Para asignar un significado biológico a las secuencias de DNA obtenidas del ensamble, realizamos anotaciones con DRAM.
+
+Utilizamos el ensamblaje realizado en el paso anterior, y colocamos dentro de la descripción que se trató de un metagenoma. El resultado se guardó dentro de: `Rhizosphere_annotation`
+
+Este paso devolvió una imagen de las salidas bioquímicas:
+
+![](images/annotation1.png)
+
+![](images/annotation2%20(1).png)
+
+Además, devolvió una lista de archivos de: anotaciones, genes en FASTA y GFF, rRNAs, tRNAs, productos, resumen del metabolismo y estadísticas del genoma.
+
+Algunos de estos archivos se muestran a continuación:
+
+-   **Archivo de anotaciones**
+
+```{r echo=FALSE, message=FALSE, warning=FALSE}
+library(readr)
+
+annotations <- read_tsv("C:/Users/Dell/Documents/bioinfo2/metagenoma/annotations.tsv")
+annotations
+```
+
+-   **Archivo de rRNAs (RNAs ribosomales)**
+
+```{r echo=FALSE, message=FALSE, warning=FALSE}
+ribosomales = read_tsv("C:/Users/Dell/Documents/bioinfo2/metagenoma/rrnas.tsv")
+ribosomales
+```
+
+-   **Archivo de tRNAs (RNA de transferencia)**
+
+```{r echo=FALSE, message=FALSE, warning=FALSE}
+transferencia = read_tsv("C:/Users/Dell/Documents/bioinfo2/metagenoma/trnas.tsv")
+transferencia
+```
+
+-   **Estadísticas del ensamble**
+
+```{r echo=FALSE, message=FALSE, warning=FALSE}
+productos = read_tsv("C:/Users/Dell/Documents/bioinfo2/metagenoma/genome_stats.tsv")
+productos
+```
+
+### Conclusión
+
+Mediante la anotación podemos encontrar que, relacionado a los complejos de la **cadena de transporte de electrones (ETC)**, se observan complejos relacionados a procariotas:
+
+-   **Modulos predominantes** de glucólisis, ciclo pentosa fosfato, ciclo de Krebs, ciclo del glioxilato (más especializado en células vegetales, hongos, bacterias y protozoos), ciclo de Calvin
+
+-   **Complejo I**: NADH quinona oxidorreductasa de procariotas
+
+-   **Complejo II**: Succinato deshidrogenasa de procariotas
+
+-   **Complejo IV**: Oxidasa de citocromo c de procariotas
+
+-   **Complejo V**: ATPasa tipo F, de procariotas y cloroplastos. Las otras no se encuentran
+
+Por otro lado, algunas funciones que se encuentran son:
+
+-   **Enzimas activas en carbohidratos**: Celulosa amorfa, Xiloglucano, Glucanos mezclados, Arabinan
+
+    Algunas bacterias con funciones de degradación de estos polisacáridos incluyen cellulomonas, streptomyces, fibrobacter y bacillus.
+
+-   **Metabolismo del nitrógeno**: nitrito -\> nitrato -\> nitrito -\> óxido nítrico -\> óxido nitroso -\> nitrógeno
+
+    Se encuentran bacterias importantes para la desnitrificación
+
+-   **Metabolismo del sulfuro**: thiosulfato -\> sulfato (por complejo SOX)
+
+-   **Otras reductasas**: reducción de arsenato
+
+    Lo cual podría indicar que hay ambientes contaminados
+
+-   **Metanogenesis**: acetato -\> metano
+
+    Realizada por arqueas metanógenas.
+
+-   **Ácidos grasos de cadena corta**: piruvato -\> acetil CoA, acetato, lactato D y L (como Lactobacillus y Streptococcus)
+
+-   **Conversión de alcohol**
+
+-   No se encontraron funciones de fotosíntesis
+
+Por lo tanto, en la rizosfera se encuentra una relación importante principalmente de procariotas como degradadores de carbohidratos, fermentadores (por conversión de alcohol), desnitrificantes, reductores de arsenato y arqueas metanógenas (organismos anaerobios que obtienen energía por producción de metano).
